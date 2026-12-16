@@ -1,0 +1,1471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Family &amp; Pets House — Smartboard Scene</title>
+  <!-- Load Inter font for crisp Smartboard legibility -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Calm warm sage/cream classroom backdrop */
+    body {
+      background-color: #e9efe4;
+      background-image: radial-gradient(rgba(74, 93, 78, 0.12) 1.5px, transparent 1.5px);
+      background-size: 22px 22px;
+    }
+
+    /* Storybook Sticker Cards (solid white background) */
+    .sticker-pair {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 4px;
+      max-width: 96%;
+      max-height: 90%;
+    }
+
+    .sticker-card {
+      background: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 12px;
+      box-shadow: 0 4px 12px rgba(45, 35, 25, 0.24), 0 1px 3px rgba(45, 35, 25, 0.14);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3px;
+      mix-blend-mode: normal;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sticker-card.is-fallback {
+      mix-blend-mode: normal;
+    }
+
+    .sticker-family {
+      width: clamp(56px, 6.8vw, 108px);
+      height: clamp(72px, 9vw, 140px);
+    }
+
+    .sticker-pet {
+      width: clamp(42px, 5.2vw, 82px);
+      height: clamp(48px, 6vw, 92px);
+      margin-left: 0;
+      margin-bottom: 0;
+    }
+
+    .room-hotspot:hover .sticker-family {
+      transform: scale(1.07) translateY(-3px);
+    }
+
+    .room-hotspot:hover .sticker-pet {
+      transform: scale(1.09) translateY(-2px);
+    }
+
+    .sticker-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Click-to-Spotlight States (no z-index/transform on hotspot so multiply keeps blending with floorplan) */
+    .room-hotspot {
+      transition: box-shadow 0.25s ease;
+    }
+
+    .room-hotspot.is-spotlight {
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.92), 0 0 0 4px rgba(245, 158, 11, 0.85);
+      border-radius: 14px;
+    }
+
+    .room-hotspot.is-spotlight .sticker-card {
+      transform: scale(1.16);
+    }
+
+    /* Custom subtle scrollbar for Teacher Drawer */
+    .drawer-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .drawer-scroll::-webkit-scrollbar-thumb {
+      background: #cfc2ac;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="h-screen overflow-hidden text-[#2c332c] antialiased flex flex-col select-none">
+
+  <!-- Hidden Multi-File Input for Local Preview (Select all 13 images at once) -->
+  <input
+    id="local-images-input"
+    type="file"
+    multiple
+    accept="image/*"
+    class="hidden"
+    aria-label="Select house, family, and pet images"
+  />
+
+  <!-- Slim Warm Cream / Sage Top Toolbar (~54px) -->
+  <header class="shrink-0 h-[54px] z-40 bg-[#FAF6EE] border-b border-[#d6ccb8] shadow-sm px-3 sm:px-5 flex items-center justify-between gap-2">
+    <!-- Brand & Title -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-xl bg-[#4A5D4E] text-[#FAF6EE] flex items-center justify-center shadow-sm shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M2.5 11L12 3l9.5 8" />
+          <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+          <path d="M10 21v-6h4v6" />
+        </svg>
+      </div>
+      <div class="leading-tight truncate">
+        <h1 class="text-sm sm:text-base font-extrabold tracking-tight text-[#2c332c] truncate">
+          Family &amp; Pets House
+        </h1>
+        <p id="scene-subtitle" class="text-[11px] font-semibold text-[#647366] hidden sm:block truncate">
+          6 Rooms • 6 Unique Pairs
+        </p>
+      </div>
+
+      <!-- Mode Tabs: Family & Pets / Daily English -->
+      <nav aria-label="Activity tabs" class="ml-1 sm:ml-3 inline-flex items-center bg-[#ede6d6] border border-[#d6ccb8] rounded-xl p-0.5 shrink-0">
+        <button
+          id="btn-tab-house"
+          type="button"
+          aria-selected="true"
+          class="px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-[#4A5D4E] text-[#FAF6EE] shadow-sm"
+        >
+          Family &amp; Pets
+        </button>
+        <button
+          id="btn-tab-daily"
+          type="button"
+          aria-selected="false"
+          class="px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-[#4A5D4E] hover:bg-[#e3dac6]"
+        >
+          Daily English
+        </button>
+      </nav>
+    </div>
+
+    <!-- Classroom Smartboard Controls -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+
+      <!-- New Scene / Random Picture Button -->
+      <button
+        id="btn-new-scene"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#4A5D4E] hover:bg-[#3c4d40] active:scale-[0.98] text-[#FAF6EE] font-bold text-xs sm:text-sm shadow-sm transition cursor-pointer"
+        title="Randomize scene"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+          <path d="M16 16h5v5" />
+        </svg>
+        <span id="new-scene-text">New Scene</span>
+      </button>
+      <!-- Pairs Count Selector (3, 4, 5, or 6) -->
+      <div class="house-only-ctrl flex items-center gap-1 bg-[#f0e9db] border border-[#d6ccb8] rounded-xl px-2 py-1">
+        <label for="pairs-select" class="text-xs font-bold text-[#4A5D4E] hidden sm:inline">Pairs:</label>
+        <select
+          id="pairs-select"
+          class="bg-transparent text-xs sm:text-sm font-extrabold text-[#2c332c] focus:outline-none cursor-pointer"
+          aria-label="Number of family and pet pairs"
+        >
+          <option value="6" selected>6 Pairs</option>
+          <option value="5">5 Pairs</option>
+          <option value="4">4 Pairs</option>
+          <option value="3">3 Pairs</option>
+        </select>
+      </div>
+      <!-- Load Local Images Button with Live Loaded Badge -->
+      <button
+        id="btn-load-images"
+        type="button"
+        class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#f0e9db] hover:bg-[#e6dcc9] text-[#2c332c] border border-[#d6ccb8] font-bold text-xs sm:text-sm transition cursor-pointer"
+        title="Select your house, family, pet, or Daily English images locally"
+      >
+        <svg class="w-3.5 h-3.5 text-[#4A5D4E]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+          <circle cx="9" cy="9" r="2" />
+          <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+        </svg>
+        <span class="hidden md:inline">Load Images</span>
+        <span id="loaded-badge" class="px-1.5 py-0.5 rounded-md bg-[#e3ece4] text-[#2c4230] text-[10px] font-extrabold leading-none">0/13</span>
+      </button>
+
+      <!-- 3-State Labels Toggle Button (Off / Rooms / All) -->
+      <button
+        id="btn-labels-mode"
+        type="button"
+        class="house-only-ctrl inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#f0e9db] hover:bg-[#e6dcc9] text-[#2c332c] border border-[#d6ccb8] font-bold text-xs sm:text-sm transition cursor-pointer"
+        title="Cycle labels: Off, Rooms Only, or All Labels"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2H2v10l9.29 9.29c.94.94 2.48.94 3.42 0l6.58-6.58c.94-.94.94-2.48 0-3.42L12 2Z" />
+          <path d="M7 7h.01" />
+        </svg>
+        <span id="labels-mode-text">Labels: Off</span>
+      </button>
+
+      <!-- Teacher Key Drawer Button -->
+      <button
+        id="btn-toggle-key"
+        type="button"
+        aria-expanded="false"
+        class="house-only-ctrl inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-[#e3ece4] hover:bg-[#d3e2d5] text-[#2c4230] border border-[#b5c9b8] font-bold text-xs sm:text-sm transition cursor-pointer"
+        title="Open Teacher Key and ESL Speaking Prompts"
+      >
+        <svg class="w-3.5 h-3.5 text-[#3b5940]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18h6" /><path d="M10 22h4" />
+          <path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14" />
+        </svg>
+        <span>Teacher Key</span>
+      </button>
+
+    </div>
+  </header>
+
+  <!-- Main Single-Screen Smartboard Stage -->
+  <main id="stage-viewport" class="flex-1 min-h-0 relative flex items-center justify-center p-2 sm:p-3 overflow-hidden">
+
+    <!-- Aspect-Ratio Locked House Container (dynamically sized to fit 100vh cleanly) -->
+    <div
+      id="house-stage"
+      class="relative rounded-2xl overflow-hidden shadow-[0_14px_34px_rgba(45,35,25,0.22)] border-4 border-[#FAF6EE] bg-[#f4ecd8]"
+      style="width: 1024px; height: 559px;"
+    >
+      <!-- House Background Image (auto-detected or locally loaded) -->
+      <img
+        id="house-bg-img"
+        alt="Watercolor cutaway house floorplan"
+        class="absolute inset-0 w-full h-full object-fill select-none pointer-events-none hidden"
+      />
+
+      <!-- Warm Storybook Fallback Floorplan Grid (shown only if house image isn't loaded yet) -->
+      <div id="house-fallback-layer" class="absolute inset-0 bg-[#e7dec8] pointer-events-none">
+        <!-- Subtle floorplan outlines matching the 6 exact room hotspots -->
+        <div class="absolute rounded-xl bg-[#f3e6cf] border-2 border-[#b59d7e]" style="left: 3.5%; top: 5%; width: 26%; height: 39%;"></div>
+        <div class="absolute rounded-xl bg-[#dcedf5] border-2 border-[#8eb5c7]" style="left: 31%; top: 5%; width: 19%; height: 37%;"></div>
+        <div class="absolute rounded-xl bg-[#f5e7d0] border-2 border-[#b59d7e]" style="left: 51%; top: 5%; width: 27.5%; height: 37%;"></div>
+        <div class="absolute rounded-xl bg-[#f6ebd7] border-2 border-[#b59d7e]" style="left: 3.5%; top: 54.5%; width: 21.5%; height: 31.5%;"></div>
+        <div class="absolute rounded-xl bg-[#f4e4d6] border-2 border-[#b59d7e]" style="left: 26.5%; top: 54.5%; width: 23.5%; height: 31.5%;"></div>
+        <div class="absolute rounded-xl bg-[#f2e4cc] border-2 border-[#b59d7e]" style="left: 63.5%; top: 43%; width: 31.5%; height: 43%;"></div>
+
+        <!-- Subtle prompt banner to load local house image -->
+        <div class="pointer-events-auto absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 bg-[#FAF6EE]/95 border border-[#c9bba3] px-3.5 py-1.5 rounded-full shadow-md">
+          <span class="text-xs font-semibold text-[#4A5D4E]">House image not loaded yet</span>
+          <button
+            id="btn-fallback-load"
+            type="button"
+            class="px-2.5 py-0.5 rounded-full bg-[#4A5D4E] hover:bg-[#3c4d40] text-[#FAF6EE] text-xs font-bold cursor-pointer transition"
+          >
+            Load Images
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 Percentage-Mapped Room Hotspots Layer (no z-index so multiply blends with floorplan) -->
+      <div id="rooms-layer" class="absolute inset-0">
+        <!-- Injected dynamically -->
+      </div>
+
+      <!-- Translucent Warm Vignette Overlay with Dynamic Cutout for Click-to-Spotlight -->
+      <div
+        id="spotlight-vignette"
+        class="hidden absolute inset-0 z-30 bg-[rgba(45,35,25,0.48)] backdrop-blur-[1px] transition-opacity duration-200 cursor-pointer"
+        title="Click to clear spotlight"
+      ></div>
+
+      <!-- Close-Up Spotlight Info Badge (bottom-center of house when a room is spotlighted) -->
+      <div
+        id="spotlight-badge"
+        class="hidden absolute bottom-3 left-1/2 -translate-x-1/2 z-40 items-center gap-3 bg-[#FAF6EE]/95 border-2 border-[#d97706] text-[#2c332c] px-4 py-1.5 rounded-full shadow-lg"
+      >
+        <span id="spotlight-badge-text" class="text-xs sm:text-sm font-extrabold"></span>
+        <button
+          id="btn-clear-spotlight"
+          type="button"
+          class="text-xs font-bold text-[#b45309] hover:text-[#78350f] underline cursor-pointer"
+        >
+          Clear
+        </button>
+      </div>
+    </div>
+
+    <!-- Daily English Stage (randomly displays 1 of the 3 Daily English pictures) -->
+    <div
+      id="daily-stage"
+      class="hidden relative w-full h-full max-w-[1160px] flex items-center justify-center"
+    >
+      <div class="relative max-w-full max-h-full rounded-2xl overflow-hidden shadow-[0_14px_34px_rgba(45,35,25,0.22)] border-4 border-[#FAF6EE] bg-[#f4ecd8] flex items-center justify-center">
+        <img
+          id="daily-img"
+          alt="Daily English speaking scene"
+          class="hidden max-w-full max-h-[calc(100vh-88px)] w-auto h-auto object-contain select-none"
+        />
+
+        <!-- Fallback Card if Daily English image isn't loaded yet -->
+        <div
+          id="daily-fallback-layer"
+          class="hidden flex-col items-center justify-center text-center p-8 sm:p-12 w-[min(90vw,680px)] min-h-[340px] bg-[#FAF6EE]"
+        >
+          <span class="inline-flex items-center px-3 py-1 rounded-full bg-[#e3ece4] text-[#2c4230] text-xs font-extrabold uppercase tracking-wider mb-3">
+            Daily English
+          </span>
+          <h2 id="daily-fallback-title" class="text-xl sm:text-2xl font-extrabold text-[#2c332c] mb-2"></h2>
+          <p id="daily-fallback-file" class="text-xs sm:text-sm font-semibold text-[#647366] mb-5"></p>
+          <button
+            id="btn-daily-fallback-load"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-[#4A5D4E] hover:bg-[#3c4d40] text-[#FAF6EE] text-sm font-bold shadow-sm cursor-pointer transition"
+          >
+            Load Images
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unobtrusive Missing-Images Status Pill (bottom-left, only shown if some images fail to load) -->
+    <button
+      id="missing-pill"
+      type="button"
+      class="hidden absolute bottom-3 left-3 z-30 items-center gap-1.5 bg-[#FAF6EE]/95 hover:bg-white border border-[#d6ccb8] text-[#4A5D4E] px-3 py-1 rounded-full text-[11px] font-bold shadow-sm cursor-pointer transition"
+      title="Click to select your local image files"
+    >
+      <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+      <span id="missing-pill-text"></span>
+    </button>
+
+    <!-- Brief Toast Notification -->
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 z-50 items-center gap-2.5 bg-[#2c332c]/95 text-[#FAF6EE] px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold shadow-lg border border-[#4A5D4E]"
+    >
+      <span id="toast-msg"></span>
+    </div>
+
+    <!-- Slide-Over Teacher Key & Speaking Prompts Drawer -->
+    <aside
+      id="teacher-drawer"
+      aria-label="Teacher Key and ESL Speaking Prompts"
+      class="fixed top-[54px] right-0 bottom-0 z-50 w-full sm:w-[400px] bg-[#FAF6EE] border-l border-[#d6ccb8] shadow-2xl transform translate-x-full transition-transform duration-300 ease-out flex flex-col"
+    >
+      <div class="shrink-0 flex items-center justify-between px-4 py-3 border-b border-[#e2d8c5] bg-[#f3ede0]">
+        <div>
+          <h2 class="text-sm font-extrabold text-[#2c332c]">Teacher Key &amp; Prompts</h2>
+          <p class="text-[11px] font-medium text-[#647366]">Speaking test prompts with audio &amp; answers</p>
+        </div>
+        <button
+          id="btn-close-key"
+          type="button"
+          aria-label="Close Teacher Key"
+          class="w-8 h-8 rounded-lg bg-[#e6dcc9] hover:bg-[#d8cbb4] text-[#2c332c] flex items-center justify-center font-bold text-lg cursor-pointer"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto drawer-scroll p-4 space-y-4">
+        <!-- Auto-Generated ESL Prompts -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#4A5D4E]">
+              ESL Speaking Prompts
+            </h3>
+            <button
+              id="btn-reveal-all"
+              type="button"
+              class="text-xs font-bold text-[#b45309] hover:text-[#78350f] underline cursor-pointer"
+            >
+              Reveal All
+            </button>
+          </div>
+          <ul id="prompts-list" class="space-y-2.5">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+
+        <!-- Room Pairings Master Key (includes empty rooms) -->
+        <div class="bg-[#f3ede0] border border-[#e0d5c1] rounded-xl p-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-[#4A5D4E] mb-2">
+            Room Placements (Tap to Spotlight)
+          </h3>
+          <ul id="pairings-key-list" class="space-y-1.5">
+            <!-- Populated dynamically -->
+          </ul>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <script>
+    /**
+     * =========================================================================
+     * FAMILY & PETS HOUSE — SMARTBOARD ESL REFERENCE SCENE
+     * Custom Watercolor Cutaway Floorplan (image_599130.jpg) + Storybook Stickers
+     * =========================================================================
+     */
+
+    // -------------------------------------------------------------------------
+    // 1. EXACT ROOM HOTSPOTS MAPPED TO image_599130_2.jpg
+    // -------------------------------------------------------------------------
+    const ROOMS = [
+      { id: 'dining',   name: 'Dining Room', keyName: 'Dining Room', left: 3.5,  top: 5,    width: 26,   height: 39 },
+      { id: 'bathroom', name: 'Bathroom',    keyName: 'Bathroom',    left: 31,   top: 5,    width: 19,   height: 37 },
+      { id: 'bedroom1', name: 'Bedroom',     keyName: 'Bedroom 1',   left: 51,   top: 5,    width: 27.5, height: 37 },
+      { id: 'kitchen',  name: 'Kitchen',     keyName: 'Kitchen',     left: 3.5,  top: 54.5, width: 21.5, height: 31.5 },
+      { id: 'bedroom2', name: 'Bedroom',     keyName: 'Bedroom 2',   left: 26.5, top: 54.5, width: 23.5, height: 31.5 },
+      { id: 'living',   name: 'Living Room', keyName: 'Living Room', left: 63.5, top: 43,   width: 31.5, height: 43 },
+    ];
+
+    // -------------------------------------------------------------------------
+    // 2. EXACT VOCABULARY & IMAGE DEFINITIONS
+    // -------------------------------------------------------------------------
+    const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp', '.JPG', '.JPEG', '.PNG'];
+    const HOUSE_DIRS = ['./', './images/', './assets/'];
+    const STICKER_DIRS = ['./', './images/', './assets/', './images/family/', './images/pets/'];
+    const DAILY_DIRS = ['./', './images/', './assets/', './daily/', './images/daily/'];
+
+    /**
+     * Builds an ordered, de-duplicated list of candidate image URLs:
+     * 1) Exact expected filename across all directories first
+     * 2) Alternate extensions (.jpg, .jpeg, .png, .webp, uppercase) for the stem & aliases
+     */
+    function buildCandidateUrls(dirs, primaryFilename, extraStems = []) {
+      const urls = [];
+      const seen = new Set();
+      const add = (url) => {
+        const encoded = encodeURI(url);
+        if (!seen.has(encoded)) {
+          seen.add(encoded);
+          urls.push(encoded);
+        }
+      };
+
+      dirs.forEach((dir) => add(`${dir}${primaryFilename}`));
+
+      const primaryStem = primaryFilename.replace(/\.[^/.]+$/, '');
+      const stems = [primaryStem, ...extraStems];
+      stems.forEach((stem) => {
+        IMAGE_EXTS.forEach((ext) => {
+          dirs.forEach((dir) => add(`${dir}${stem}${ext}`));
+        });
+      });
+
+      return urls;
+    }
+
+    const HOUSE_URL_QUEUE = buildCandidateUrls(
+      HOUSE_DIRS,
+      'image_599130_2.jpg',
+      ['image_599130', 'house']
+    );
+
+    const FAMILY_MEMBERS = [
+      { id: 'mother',      file: 'mother.jpeg',      aliases: ['mother', 'mom'],           shortName: 'Mom',     label: 'Mother / Mom',          promptName: 'mother',      emoji: '👩' },
+      { id: 'father',      file: 'father.jpeg',      aliases: ['father', 'dad'],           shortName: 'Dad',     label: 'Father / Dad',          promptName: 'father',      emoji: '👨' },
+      { id: 'brother',     file: 'brother.jpeg',     aliases: ['brother'],                 shortName: 'Brother', label: 'Brother',               promptName: 'brother',     emoji: '👦' },
+      { id: 'sister',      file: 'sister.jpeg',      aliases: ['sister'],                  shortName: 'Sister',  label: 'Sister',                promptName: 'sister',      emoji: '👧' },
+      { id: 'grandmother', file: 'grandmother.jpeg', aliases: ['grandmother', 'grandma'],  shortName: 'Grandma', label: 'Grandmother / Grandma', promptName: 'grandmother', emoji: '👵' },
+      { id: 'grandfather', file: 'grandfather.jpg',  aliases: ['grandfather', 'grandpa'],  shortName: 'Grandpa', label: 'Grandfather / Grandpa', promptName: 'grandfather', emoji: '👴' },
+    ];
+
+    const PETS = [
+      { id: 'dog',    file: 'dog.jpg',     aliases: ['dog'],    name: 'Dog',    emoji: '🐶' },
+      { id: 'cat',    file: 'cat.jpg',     aliases: ['cat'],    name: 'Cat',    emoji: '🐱' },
+      { id: 'bird',   file: 'bird.jpeg',   aliases: ['bird'],   name: 'Bird',   emoji: '🐦' },
+      { id: 'fish',   file: 'fish.jpg',    aliases: ['fish'],   name: 'Fish',   emoji: '🐠' },
+      { id: 'rabbit', file: 'rabbit.jpeg', aliases: ['rabbit'], name: 'Rabbit', emoji: '🐰' },
+      { id: 'turtle', file: 'turtle.jpeg', aliases: ['turtle'], name: 'Turtle', emoji: '🐢' },
+    ];
+
+    const DAILY_SCENES = [
+      {
+        id: 'daily1',
+        title: 'Good afternoon.',
+        file: 'Screenshot 2026-12-16 231051.jpg',
+        aliases: ['screenshot 2026-12-16 231051', '231051', 'daily1', 'daily_1', 'good_afternoon', 'afternoon'],
+      },
+      {
+        id: 'daily2',
+        title: "It's tea time.",
+        file: 'Screenshot 2026-12-16 231104.jpg',
+        aliases: ['screenshot 2026-12-16 231104', '231104', 'daily2', 'daily_2', 'tea_time', 'teatime'],
+      },
+      {
+        id: 'daily3',
+        title: 'Welcome!',
+        file: 'Screenshot 2026-12-16 231116.jpg',
+        aliases: ['screenshot 2026-12-16 231116', '231116', 'daily3', 'daily_3', 'welcome'],
+      },
+    ];
+
+    // -------------------------------------------------------------------------
+    // 3. APPLICATION STATE
+    // -------------------------------------------------------------------------
+    const state = {
+      activeTab: 'house',        // 'house' | 'daily'
+      pairCount: 6,              // 3, 4, 5, or 6
+      pairings: [],              // [{ room, family, pet }]
+      labelsMode: 'off',         // 'off' | 'rooms' | 'all'
+      spotlightRoomId: null,     // Currently spotlighted room ID
+      drawerOpen: false,
+      prompts: [],
+      revealedIds: new Set(),
+      houseAspect: 1024 / 559,   // Updated dynamically from naturalWidth / naturalHeight
+      houseLoaded: false,
+      localUrls: new Map(),      // Map<'house' | familyId | petId | dailyId, objectURL>
+      resolvedUrls: new Map(),   // Caches working remote/GitHub URLs once discovered
+      loadedAssets: new Set(),   // Tracks successfully loaded family/pet asset IDs
+      missingAssets: new Set(),  // Tracks any currently missing sticker assets
+      dailyIndex: 0,             // Currently displayed Daily English scene index (0..2)
+      dailyLoaded: new Set(),    // Tracks successfully loaded Daily English asset IDs
+      dailyMissing: new Set(),   // Tracks currently missing Daily English asset IDs
+    };
+
+    // -------------------------------------------------------------------------
+    // 4. UTILITIES
+    // -------------------------------------------------------------------------
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 3600);
+    }
+
+    function updateMissingPill() {
+      const pill = document.getElementById('missing-pill');
+      const text = document.getElementById('missing-pill-text');
+      const badge = document.getElementById('loaded-badge');
+
+      if (state.activeTab === 'daily') {
+        const dailyLoadedCount = Math.min(DAILY_SCENES.length, state.dailyLoaded.size);
+        if (badge) {
+          badge.textContent = `${dailyLoadedCount}/${DAILY_SCENES.length}`;
+        }
+        const missingCount = state.dailyMissing.size;
+        if (missingCount > 0) {
+          text.textContent = `${missingCount} Daily English image${missingCount === 1 ? '' : 's'} not found — Load Images`;
+          pill.classList.remove('hidden');
+          pill.classList.add('flex');
+        } else {
+          pill.classList.add('hidden');
+          pill.classList.remove('flex');
+        }
+        return;
+      }
+
+      const totalLoaded = state.loadedAssets.size + (state.houseLoaded ? 1 : 0);
+      if (badge) {
+        badge.textContent = `${Math.min(13, totalLoaded)}/13`;
+      }
+
+      const count = state.missingAssets.size + (state.houseLoaded ? 0 : 1);
+      if (count > 0) {
+        text.textContent = `${count} image${count === 1 ? '' : 's'} not found — Load Images`;
+        pill.classList.remove('hidden');
+        pill.classList.add('flex');
+      } else {
+        pill.classList.add('hidden');
+        pill.classList.remove('flex');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 5. RESPONSIVE STAGE SIZING (FITS 100vh CLEANLY WITH EXACT ASPECT RATIO)
+    // -------------------------------------------------------------------------
+    function fitHouseStage() {
+      const viewport = document.getElementById('stage-viewport');
+      const stage = document.getElementById('house-stage');
+      if (!viewport || !stage) return;
+
+      const pad = window.innerWidth < 640 ? 16 : 24;
+      const availW = Math.max(280, viewport.clientWidth - pad);
+      const availH = Math.max(180, viewport.clientHeight - pad);
+      const aspect = state.houseAspect || (1024 / 559);
+
+      let width = availW;
+      let height = width / aspect;
+
+      if (height > availH) {
+        height = availH;
+        width = height * aspect;
+      }
+
+      stage.style.width = `${Math.floor(width)}px`;
+      stage.style.height = `${Math.floor(height)}px`;
+    }
+
+    // -------------------------------------------------------------------------
+    // 6. SMART IMAGE AUTO-DETECTION & LOCAL UPLOAD
+    // -------------------------------------------------------------------------
+    function loadHouseBackground() {
+      const img = document.getElementById('house-bg-img');
+      const fallback = document.getElementById('house-fallback-layer');
+
+      if (state.localUrls.has('house')) {
+        img.onload = () => {
+          if (img.naturalWidth && img.naturalHeight) {
+            state.houseAspect = img.naturalWidth / img.naturalHeight;
+          }
+          state.houseLoaded = true;
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          fitHouseStage();
+          updateMissingPill();
+        };
+        img.src = state.localUrls.get('house');
+        return;
+      }
+
+      if (state.resolvedUrls.has('house')) {
+        img.onload = () => {
+          if (img.naturalWidth && img.naturalHeight) {
+            state.houseAspect = img.naturalWidth / img.naturalHeight;
+          }
+          state.houseLoaded = true;
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          fitHouseStage();
+          updateMissingPill();
+        };
+        img.src = state.resolvedUrls.get('house');
+        return;
+      }
+
+      const queue = HOUSE_URL_QUEUE;
+      let idx = 0;
+
+      function tryNext() {
+        if (idx >= queue.length) {
+          state.houseLoaded = false;
+          img.classList.add('hidden');
+          fallback.classList.remove('hidden');
+          updateMissingPill();
+          return;
+        }
+        img.onload = () => {
+          state.resolvedUrls.set('house', queue[idx]);
+          if (img.naturalWidth && img.naturalHeight) {
+            state.houseAspect = img.naturalWidth / img.naturalHeight;
+          }
+          state.houseLoaded = true;
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          fitHouseStage();
+          updateMissingPill();
+        };
+        img.onerror = () => {
+          idx++;
+          tryNext();
+        };
+        img.src = queue[idx];
+      }
+
+      tryNext();
+    }
+
+    const stickerCandidatesCache = new Map();
+    function getStickerCandidates(id, filename) {
+      if (!stickerCandidatesCache.has(id)) {
+        const item = FAMILY_MEMBERS.find((f) => f.id === id) || PETS.find((p) => p.id === id);
+        const extraStems = item ? item.aliases.filter((a) => a !== id) : [];
+        stickerCandidatesCache.set(id, buildCandidateUrls(STICKER_DIRS, filename, extraStems));
+      }
+      return stickerCandidatesCache.get(id);
+    }
+
+    function getStickerInitialSrc(id, filename) {
+      if (state.localUrls.has(id)) {
+        return state.localUrls.get(id);
+      }
+      if (state.resolvedUrls.has(id)) {
+        return state.resolvedUrls.get(id);
+      }
+      return getStickerCandidates(id, filename)[0];
+    }
+
+    /**
+     * Global onerror fallback for sticker <img> tags:
+     * Cycles through directories, alternate extensions (.jpg/.jpeg/.png/.webp), and aliases.
+     */
+    window.handleStickerError = function (imgEl) {
+      const id = imgEl.dataset.id;
+      const filename = imgEl.dataset.file;
+      const candidates = getStickerCandidates(id, filename);
+      const attempt = parseInt(imgEl.dataset.attempt || '0', 10) + 1;
+
+      if (!imgEl.src.startsWith('blob:') && attempt < candidates.length) {
+        imgEl.dataset.attempt = String(attempt);
+        imgEl.src = candidates[attempt];
+        return;
+      }
+
+      state.loadedAssets.delete(id);
+      state.missingAssets.add(id);
+      updateMissingPill();
+
+      const emoji = imgEl.dataset.emoji || '🏠';
+      const label = imgEl.dataset.label || '';
+      const parent = imgEl.parentElement;
+      if (parent) {
+        parent.classList.add('is-fallback');
+        parent.innerHTML = `
+          <div class="w-full h-full rounded-[10px] bg-[#FAF6EE] border border-dashed border-[#c9bba3] flex flex-col items-center justify-center p-1 text-center">
+            <span class="text-xl sm:text-2xl leading-none mb-0.5">${escapeHTML(emoji)}</span>
+            <span class="text-[9px] sm:text-[10px] font-extrabold text-[#4A5D4E] leading-tight">${escapeHTML(label)}</span>
+          </div>
+        `;
+      }
+    };
+
+    window.handleStickerLoad = function (imgEl) {
+      const id = imgEl.dataset.id;
+      if (imgEl.src && !imgEl.src.startsWith('blob:')) {
+        state.resolvedUrls.set(id, imgEl.src);
+      }
+      state.loadedAssets.add(id);
+      if (state.missingAssets.has(id)) {
+        state.missingAssets.delete(id);
+      }
+      updateMissingPill();
+    };
+
+    /**
+     * Matches uploaded local files case-insensitively by base filename.
+     * Supports selecting house, family, pet, and Daily English images at once.
+     */
+    function handleLocalFiles(fileList) {
+      if (!fileList || fileList.length === 0) return;
+
+      let matched = 0;
+      let houseUpdated = false;
+      let dailyUpdated = false;
+
+      Array.from(fileList).forEach((file) => {
+        const stem = file.name.replace(/\.[^/.]+$/, '').trim().toLowerCase();
+
+        // Check Daily English images
+        const daily = DAILY_SCENES.find((d) =>
+          d.aliases.some((alias) => stem === alias || stem.includes(alias))
+        );
+        if (daily) {
+          const prev = state.localUrls.get(daily.id);
+          if (prev) URL.revokeObjectURL(prev);
+          state.localUrls.set(daily.id, URL.createObjectURL(file));
+          state.dailyLoaded.add(daily.id);
+          state.dailyMissing.delete(daily.id);
+          dailyUpdated = true;
+          matched++;
+          return;
+        }
+
+        // Check house background by checking for '599130' or 'house'
+        if (stem.includes('599130') || stem.includes('house')) {
+          const prev = state.localUrls.get('house');
+          if (prev) URL.revokeObjectURL(prev);
+          state.localUrls.set('house', URL.createObjectURL(file));
+          houseUpdated = true;
+          matched++;
+          return;
+        }
+
+        // Check family members
+        const fam = FAMILY_MEMBERS.find((f) => f.aliases.includes(stem));
+        if (fam) {
+          const prev = state.localUrls.get(fam.id);
+          if (prev) URL.revokeObjectURL(prev);
+          state.localUrls.set(fam.id, URL.createObjectURL(file));
+          state.loadedAssets.add(fam.id);
+          state.missingAssets.delete(fam.id);
+          matched++;
+          return;
+        }
+
+        // Check pets
+        const pet = PETS.find((p) => p.aliases.includes(stem));
+        if (pet) {
+          const prev = state.localUrls.get(pet.id);
+          if (prev) URL.revokeObjectURL(prev);
+          state.localUrls.set(pet.id, URL.createObjectURL(file));
+          state.loadedAssets.add(pet.id);
+          state.missingAssets.delete(pet.id);
+          matched++;
+        }
+      });
+
+      if (houseUpdated) {
+        loadHouseBackground();
+      }
+      if (dailyUpdated && state.activeTab === 'daily') {
+        renderDailyScene();
+      }
+
+      if (matched > 0) {
+        showToast(`Loaded ${matched} image${matched === 1 ? '' : 's'} for instant preview!`);
+        if (state.activeTab === 'house') {
+          renderRooms();
+        }
+        updateMissingPill();
+      } else {
+        showToast('No matching filenames found (e.g., image_599130_2, mother, dog, Screenshot 2026-12-16 231051).');
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // 6B. DAILY ENGLISH TAB LOGIC
+    // -------------------------------------------------------------------------
+    function pickRandomDailyScene(avoidCurrent = true) {
+      if (DAILY_SCENES.length <= 1) {
+        state.dailyIndex = 0;
+      } else if (avoidCurrent) {
+        const candidates = DAILY_SCENES.map((_, idx) => idx).filter((idx) => idx !== state.dailyIndex);
+        state.dailyIndex = candidates[Math.floor(Math.random() * candidates.length)];
+      } else {
+        state.dailyIndex = Math.floor(Math.random() * DAILY_SCENES.length);
+      }
+      renderDailyScene();
+    }
+
+    function renderDailyScene() {
+      const scene = DAILY_SCENES[state.dailyIndex];
+      const img = document.getElementById('daily-img');
+      const fallback = document.getElementById('daily-fallback-layer');
+      const fallbackTitle = document.getElementById('daily-fallback-title');
+      const fallbackFile = document.getElementById('daily-fallback-file');
+
+      document.getElementById('scene-subtitle').textContent =
+        `Daily English • Picture ${state.dailyIndex + 1} of ${DAILY_SCENES.length}`;
+
+      fallbackTitle.textContent = scene.title;
+      fallbackFile.textContent = `Expected file: ${scene.file}`;
+
+      if (state.localUrls.has(scene.id)) {
+        img.onload = () => {
+          state.dailyLoaded.add(scene.id);
+          state.dailyMissing.delete(scene.id);
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          fallback.classList.remove('flex');
+          updateMissingPill();
+        };
+        img.src = state.localUrls.get(scene.id);
+        return;
+      }
+
+      if (state.resolvedUrls.has(scene.id)) {
+        img.onload = () => {
+          state.dailyLoaded.add(scene.id);
+          state.dailyMissing.delete(scene.id);
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          fallback.classList.remove('flex');
+          updateMissingPill();
+        };
+        img.src = state.resolvedUrls.get(scene.id);
+        return;
+      }
+
+      const candidates = buildCandidateUrls(DAILY_DIRS, scene.file);
+      let idx = 0;
+
+      function tryNext() {
+        if (idx >= candidates.length) {
+          state.dailyLoaded.delete(scene.id);
+          state.dailyMissing.add(scene.id);
+          img.classList.add('hidden');
+          fallback.classList.remove('hidden');
+          fallback.classList.add('flex');
+          updateMissingPill();
+          return;
+        }
+        img.onload = () => {
+          state.resolvedUrls.set(scene.id, candidates[idx]);
+          state.dailyLoaded.add(scene.id);
+          state.dailyMissing.delete(scene.id);
+          img.classList.remove('hidden');
+          fallback.classList.add('hidden');
+          fallback.classList.remove('flex');
+          updateMissingPill();
+        };
+        img.onerror = () => {
+          idx++;
+          tryNext();
+        };
+        img.src = candidates[idx];
+      }
+
+      tryNext();
+    }
+
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      const isHouse = tab === 'house';
+
+      const tabHouseBtn = document.getElementById('btn-tab-house');
+      const tabDailyBtn = document.getElementById('btn-tab-daily');
+      const houseStage = document.getElementById('house-stage');
+      const dailyStage = document.getElementById('daily-stage');
+      const newSceneText = document.getElementById('new-scene-text');
+
+      tabHouseBtn.setAttribute('aria-selected', String(isHouse));
+      tabDailyBtn.setAttribute('aria-selected', String(!isHouse));
+
+      if (isHouse) {
+        tabHouseBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-[#4A5D4E] text-[#FAF6EE] shadow-sm';
+        tabDailyBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-[#4A5D4E] hover:bg-[#e3dac6]';
+        houseStage.classList.remove('hidden');
+        dailyStage.classList.add('hidden');
+        newSceneText.textContent = 'New Scene';
+        document.querySelectorAll('.house-only-ctrl').forEach((el) => el.classList.remove('hidden'));
+        document.getElementById('scene-subtitle').textContent = `6 Rooms • ${state.pairings.length} Unique Pairs`;
+        fitHouseStage();
+      } else {
+        tabDailyBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer bg-[#4A5D4E] text-[#FAF6EE] shadow-sm';
+        tabHouseBtn.className = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer text-[#4A5D4E] hover:bg-[#e3dac6]';
+        houseStage.classList.add('hidden');
+        dailyStage.classList.remove('hidden');
+        newSceneText.textContent = 'Random Picture';
+        document.querySelectorAll('.house-only-ctrl').forEach((el) => el.classList.add('hidden'));
+
+        // Close Teacher Key drawer if open
+        state.drawerOpen = false;
+        document.getElementById('btn-toggle-key').setAttribute('aria-expanded', 'false');
+        document.getElementById('teacher-drawer').classList.add('translate-x-full');
+
+        // Randomly display one of the three Daily English pictures
+        pickRandomDailyScene(false);
+      }
+
+      updateMissingPill();
+    }
+
+    // -------------------------------------------------------------------------
+    // 7. RANDOMIZATION & ESL PROMPT GENERATION
+    // -------------------------------------------------------------------------
+    function generateScene() {
+      const count = Math.max(3, Math.min(6, state.pairCount));
+      const chosenRooms = shuffleArray(ROOMS).slice(0, count);
+      const chosenFamily = shuffleArray(FAMILY_MEMBERS).slice(0, count);
+      const chosenPets = shuffleArray(PETS).slice(0, count);
+
+      state.pairings = chosenFamily.map((family, i) => ({
+        room: chosenRooms[i],
+        family,
+        pet: chosenPets[i],
+      }));
+
+      state.spotlightRoomId = null;
+      state.revealedIds.clear();
+      state.missingAssets.clear();
+      state.prompts = buildESLPrompts(state.pairings);
+
+      document.getElementById('scene-subtitle').textContent =
+        `6 Rooms • ${state.pairings.length} Unique Pairs`;
+
+      renderRooms();
+      renderTeacherDrawer();
+      updateMissingPill();
+    }
+
+    function buildESLPrompts(pairings) {
+      const prompts = [];
+      const shuffled = shuffleArray(pairings);
+
+      // 1. "Where is the [family member]?"
+      if (shuffled[0]) {
+        const p = shuffled[0];
+        prompts.push({
+          id: 'p-where-fam',
+          type: 'Where',
+          text: `Where is the ${p.family.promptName}?`,
+          answer: `In the ${p.room.name.toLowerCase()}.`,
+          roomId: p.room.id,
+        });
+      }
+
+      // 2. "Where is the [pet]?"
+      if (shuffled[1]) {
+        const p = shuffled[1];
+        prompts.push({
+          id: 'p-where-pet',
+          type: 'Where',
+          text: `Where is the ${p.pet.name.toLowerCase()}?`,
+          answer: `In the ${p.room.name.toLowerCase()} (with ${p.family.shortName}).`,
+          roomId: p.room.id,
+        });
+      }
+
+      // 3. "Is the [family member] in the [room]?" (Yes)
+      if (shuffled[2]) {
+        const p = shuffled[2];
+        prompts.push({
+          id: 'p-yes',
+          type: 'Yes / No',
+          text: `Is the ${p.family.promptName} in the ${p.room.name.toLowerCase()}?`,
+          answer: `Yes! The ${p.family.promptName} is in the ${p.room.name.toLowerCase()}.`,
+          roomId: p.room.id,
+        });
+      }
+
+      // 4. "Is the [family member] in the [room]?" (No)
+      const pNo = shuffled[3] || shuffled[0];
+      if (pNo) {
+        const otherRooms = ROOMS.filter((r) => r.name !== pNo.room.name);
+        const wrongRoom = otherRooms[Math.floor(Math.random() * otherRooms.length)];
+        prompts.push({
+          id: 'p-no',
+          type: 'Yes / No',
+          text: `Is the ${pNo.family.promptName} in the ${wrongRoom.name.toLowerCase()}?`,
+          answer: `No, the ${pNo.family.promptName} is in the ${pNo.room.name.toLowerCase()}.`,
+          roomId: pNo.room.id,
+        });
+      }
+
+      // 5. "Does [family member] have a [pet]?" (Yes)
+      const pHasYes = shuffled[4] || shuffled[1] || shuffled[0];
+      if (pHasYes) {
+        prompts.push({
+          id: 'p-has-yes',
+          type: 'Pet Match',
+          text: `Does ${pHasYes.family.shortName} have a ${pHasYes.pet.name.toLowerCase()}?`,
+          answer: `Yes, ${pHasYes.family.shortName} has a ${pHasYes.pet.name.toLowerCase()}.`,
+          roomId: pHasYes.room.id,
+        });
+      }
+
+      // 6. "Does [family member] have a [pet]?" (No)
+      const pHasNo = shuffled[5] || shuffled[2] || shuffled[0];
+      if (pHasNo) {
+        const otherPets = PETS.filter((pet) => pet.id !== pHasNo.pet.id);
+        const wrongPet = otherPets[Math.floor(Math.random() * otherPets.length)];
+        prompts.push({
+          id: 'p-has-no',
+          type: 'Pet Match',
+          text: `Does ${pHasNo.family.shortName} have a ${wrongPet.name.toLowerCase()}?`,
+          answer: `No, ${pHasNo.family.shortName} has a ${pHasNo.pet.name.toLowerCase()}.`,
+          roomId: pHasNo.room.id,
+        });
+      }
+
+      return prompts;
+    }
+
+    // -------------------------------------------------------------------------
+    // 8. RENDER ROOM HOTSPOTS & SPOTLIGHT
+    // -------------------------------------------------------------------------
+    function renderRooms() {
+      const container = document.getElementById('rooms-layer');
+      const pairByRoomId = new Map(state.pairings.map((p) => [p.room.id, p]));
+
+      const showRoomLabels = state.labelsMode === 'rooms' || state.labelsMode === 'all';
+      const showPairLabels = state.labelsMode === 'all';
+
+      container.innerHTML = ROOMS.map((room) => {
+        const pair = pairByRoomId.get(room.id);
+        const isSpotlight = state.spotlightRoomId === room.id;
+
+        const roomPillHTML = showRoomLabels
+          ? `
+            <div class="absolute top-1.5 left-1.5 z-20 px-2 py-0.5 rounded-full bg-[#FAF6EE]/95 border border-[#4A5D4E]/40 text-[#2c332c] text-[10px] sm:text-xs font-extrabold shadow-sm pointer-events-none">
+              ${escapeHTML(room.name)}
+            </div>
+          `
+          : '';
+
+        let contentHTML = '';
+        if (pair) {
+          const famSrc = getStickerInitialSrc(pair.family.id, pair.family.file);
+          const petSrc = getStickerInitialSrc(pair.pet.id, pair.pet.file);
+
+          const pairPillHTML = showPairLabels
+            ? `
+              <div class="mt-1 px-2.5 py-0.5 rounded-full bg-[#FAF6EE]/95 border border-[#4A5D4E]/45 text-[#2c332c] text-[10px] sm:text-[11px] font-extrabold shadow-sm whitespace-nowrap pointer-events-none">
+                ${escapeHTML(pair.family.shortName)} &amp; ${escapeHTML(pair.pet.name)}
+              </div>
+            `
+            : '';
+
+          contentHTML = `
+            <div class="flex flex-col items-center justify-center w-full h-full">
+              <div class="sticker-pair">
+                <div class="sticker-card sticker-family">
+                  <img
+                    src="${escapeHTML(famSrc)}"
+                    alt="${escapeHTML(pair.family.label)}"
+                    data-id="${escapeHTML(pair.family.id)}"
+                    data-file="${escapeHTML(pair.family.file)}"
+                    data-attempt="0"
+                    data-emoji="${escapeHTML(pair.family.emoji)}"
+                    data-label="${escapeHTML(pair.family.shortName)}"
+                    onload="handleStickerLoad(this)"
+                    onerror="handleStickerError(this)"
+                    class="sticker-img"
+                  />
+                </div>
+                <div class="sticker-card sticker-pet">
+                  <img
+                    src="${escapeHTML(petSrc)}"
+                    alt="${escapeHTML(pair.pet.name)}"
+                    data-id="${escapeHTML(pair.pet.id)}"
+                    data-file="${escapeHTML(pair.pet.file)}"
+                    data-attempt="0"
+                    data-emoji="${escapeHTML(pair.pet.emoji)}"
+                    data-label="${escapeHTML(pair.pet.name)}"
+                    onload="handleStickerLoad(this)"
+                    onerror="handleStickerError(this)"
+                    class="sticker-img"
+                  />
+                </div>
+              </div>
+              ${pairPillHTML}
+            </div>
+          `;
+        }
+
+        return `
+          <div
+            data-room-id="${escapeHTML(room.id)}"
+            role="button"
+            tabindex="0"
+            aria-label="${escapeHTML(room.keyName)}"
+            class="room-hotspot absolute flex items-center justify-center p-1 cursor-pointer ${isSpotlight ? 'is-spotlight' : ''}"
+            style="left: ${room.left}%; top: ${room.top}%; width: ${room.width}%; height: ${room.height}%;"
+          >
+            ${roomPillHTML}
+            ${contentHTML}
+          </div>
+        `;
+      }).join('');
+
+      // Attach click / keyboard spotlight handlers
+      container.querySelectorAll('[data-room-id]').forEach((el) => {
+        const roomId = el.getAttribute('data-room-id');
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleSpotlight(roomId);
+        });
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleSpotlight(roomId);
+          }
+        });
+      });
+
+      renderSpotlightUI();
+    }
+
+    function toggleSpotlight(roomId) {
+      state.spotlightRoomId = state.spotlightRoomId === roomId ? null : roomId;
+      renderRooms();
+      renderTeacherDrawer();
+    }
+
+    function renderSpotlightUI() {
+      const vignette = document.getElementById('spotlight-vignette');
+      const badge = document.getElementById('spotlight-badge');
+      const badgeText = document.getElementById('spotlight-badge-text');
+
+      if (!state.spotlightRoomId) {
+        vignette.style.clipPath = '';
+        vignette.classList.add('hidden');
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+        return;
+      }
+
+      const room = ROOMS.find((r) => r.id === state.spotlightRoomId);
+      const pair = state.pairings.find((p) => p.room.id === state.spotlightRoomId);
+
+      // Punch a clean cutout over the spotlighted room so multiply blending stays intact
+      const L = room.left;
+      const T = room.top;
+      const R = room.left + room.width;
+      const B = room.top + room.height;
+      vignette.style.clipPath = `polygon(evenodd, 0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, ${L}% ${T}%, ${R}% ${T}%, ${R}% ${B}%, ${L}% ${B}%, ${L}% ${T}%)`;
+
+      vignette.classList.remove('hidden');
+      badgeText.textContent = pair
+        ? `${room.keyName}: ${pair.family.label} & ${pair.pet.name}`
+        : `${room.keyName} (Empty)`;
+      badge.classList.remove('hidden');
+      badge.classList.add('flex');
+    }
+
+    // -------------------------------------------------------------------------
+    // 9. TEACHER KEY DRAWER & WEB SPEECH API
+    // -------------------------------------------------------------------------
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('Speech playback is not supported in this browser.');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-US';
+        utter.rate = 0.92;
+        window.speechSynthesis.speak(utter);
+      } catch (err) {
+        console.error('Speech error:', err);
+      }
+    }
+
+    function renderTeacherDrawer() {
+      const promptsList = document.getElementById('prompts-list');
+      const pairingsList = document.getElementById('pairings-key-list');
+      const revealAllBtn = document.getElementById('btn-reveal-all');
+
+      const allRevealed = state.prompts.length > 0 && state.prompts.every((q) => state.revealedIds.has(q.id));
+      revealAllBtn.textContent = allRevealed ? 'Hide All' : 'Reveal All';
+
+      promptsList.innerHTML = state.prompts
+        .map((q) => {
+          const shown = state.revealedIds.has(q.id);
+          return `
+            <li class="bg-[#f3ede0] border border-[#e0d5c1] rounded-xl p-2.5">
+              <div class="flex items-start justify-between gap-2 mb-1.5">
+                <div>
+                  <span class="inline-block text-[10px] font-extrabold uppercase tracking-wider text-[#4A5D4E] mb-0.5">${escapeHTML(q.type)}</span>
+                  <p class="text-xs sm:text-sm font-bold text-[#2c332c] leading-snug">${escapeHTML(q.text)}</p>
+                </div>
+                <button
+                  type="button"
+                  data-speak="${escapeHTML(q.text)}"
+                  title="Speak prompt aloud"
+                  aria-label="Speak prompt aloud"
+                  class="shrink-0 w-8 h-8 rounded-lg bg-[#FAF6EE] hover:bg-[#e6dcc9] border border-[#d6ccb8] text-[#4A5D4E] flex items-center justify-center cursor-pointer transition"
+                >
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                  </svg>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#e4dac7]">
+                <span class="text-xs ${shown ? 'font-extrabold text-[#2f6338]' : 'italic text-[#7c877d]'}">
+                  ${shown ? escapeHTML(q.answer) : 'Answer hidden'}
+                </span>
+                <button
+                  type="button"
+                  data-reveal="${escapeHTML(q.id)}"
+                  class="px-2.5 py-1 rounded-lg bg-[#FAF6EE] hover:bg-[#e6dcc9] border border-[#d6ccb8] text-[11px] font-bold text-[#2c332c] shrink-0 cursor-pointer"
+                >
+                  ${shown ? 'Hide' : 'Reveal'}
+                </button>
+              </div>
+            </li>
+          `;
+        })
+        .join('');
+
+      promptsList.querySelectorAll('[data-speak]').forEach((btn) => {
+        btn.addEventListener('click', () => speakText(btn.getAttribute('data-speak')));
+      });
+
+      promptsList.querySelectorAll('[data-reveal]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-reveal');
+          if (state.revealedIds.has(id)) {
+            state.revealedIds.delete(id);
+          } else {
+            state.revealedIds.add(id);
+          }
+          renderTeacherDrawer();
+        });
+      });
+
+      const pairByRoomId = new Map(state.pairings.map((p) => [p.room.id, p]));
+      pairingsList.innerHTML = ROOMS.map((room) => {
+        const pair = pairByRoomId.get(room.id);
+        const active = state.spotlightRoomId === room.id;
+        return `
+          <li>
+            <button
+              type="button"
+              data-key-room="${escapeHTML(room.id)}"
+              class="w-full text-left px-3 py-2 rounded-xl border ${
+                active
+                  ? 'bg-[#fef3c7] border-[#d97706] text-[#5c3605] font-extrabold'
+                  : 'bg-[#FAF6EE] hover:bg-[#ebe3d3] border-[#ddd2bd] text-[#2c332c]'
+              } transition flex items-center justify-between gap-2 cursor-pointer"
+            >
+              <span class="text-xs font-bold truncate">
+                ${pair ? `${escapeHTML(pair.family.label)} + ${escapeHTML(pair.pet.name)}` : '<span class="italic text-[#7c877d]">Empty room</span>'}
+              </span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-[#f0e9db] border border-[#d6ccb8] text-[#4A5D4E] shrink-0">
+                ${escapeHTML(room.keyName)}
+              </span>
+            </button>
+          </li>
+        `;
+      }).join('');
+
+      pairingsList.querySelectorAll('[data-key-room]').forEach((btn) => {
+        btn.addEventListener('click', () => toggleSpotlight(btn.getAttribute('data-key-room')));
+      });
+    }
+
+    // -------------------------------------------------------------------------
+    // 10. EVENT WIRING & INITIALIZATION
+    // -------------------------------------------------------------------------
+    function init() {
+      // Mode Tabs
+      document.getElementById('btn-tab-house').addEventListener('click', () => {
+        if (state.activeTab !== 'house') setActiveTab('house');
+      });
+      document.getElementById('btn-tab-daily').addEventListener('click', () => {
+        if (state.activeTab !== 'daily') setActiveTab('daily');
+      });
+
+      // New Scene / Random Picture
+      document.getElementById('btn-new-scene').addEventListener('click', () => {
+        if (state.activeTab === 'daily') {
+          pickRandomDailyScene(true);
+        } else {
+          generateScene();
+        }
+      });
+
+      // Pairs Selector
+      document.getElementById('pairs-select').addEventListener('change', (e) => {
+        state.pairCount = parseInt(e.target.value, 10) || 6;
+        generateScene();
+      });
+
+      // 3-State Labels Mode Toggle: Off -> Rooms -> All -> Off
+      const labelsBtn = document.getElementById('btn-labels-mode');
+      const labelsText = document.getElementById('labels-mode-text');
+      const modeCycle = ['off', 'rooms', 'all'];
+      const modeNames = { off: 'Labels: Off', rooms: 'Labels: Rooms', all: 'Labels: All' };
+
+      labelsBtn.addEventListener('click', () => {
+        const nextIdx = (modeCycle.indexOf(state.labelsMode) + 1) % modeCycle.length;
+        state.labelsMode = modeCycle[nextIdx];
+        labelsText.textContent = modeNames[state.labelsMode];
+
+        if (state.labelsMode === 'off') {
+          labelsBtn.classList.remove('bg-[#4A5D4E]', 'text-[#FAF6EE]', 'border-[#3c4d40]');
+          labelsBtn.classList.add('bg-[#f0e9db]', 'text-[#2c332c]', 'border-[#d6ccb8]');
+        } else {
+          labelsBtn.classList.remove('bg-[#f0e9db]', 'text-[#2c332c]', 'border-[#d6ccb8]');
+          labelsBtn.classList.add('bg-[#4A5D4E]', 'text-[#FAF6EE]', 'border-[#3c4d40]');
+        }
+        renderRooms();
+      });
+
+      // Local Multi-File Image Loader
+      const fileInput = document.getElementById('local-images-input');
+      const triggerUpload = () => fileInput.click();
+      document.getElementById('btn-load-images').addEventListener('click', triggerUpload);
+      document.getElementById('btn-fallback-load').addEventListener('click', triggerUpload);
+      document.getElementById('btn-daily-fallback-load').addEventListener('click', triggerUpload);
+      document.getElementById('missing-pill').addEventListener('click', triggerUpload);
+      fileInput.addEventListener('change', (e) => {
+        handleLocalFiles(e.target.files);
+        e.target.value = '';
+      });
+
+      // Clear Spotlight by clicking vignette, Clear button, stage background, or pressing Esc
+      const clearSpotlight = () => {
+        if (state.spotlightRoomId) {
+          state.spotlightRoomId = null;
+          renderRooms();
+          renderTeacherDrawer();
+        }
+      };
+      document.getElementById('spotlight-vignette').addEventListener('click', clearSpotlight);
+      document.getElementById('btn-clear-spotlight').addEventListener('click', clearSpotlight);
+      document.getElementById('stage-viewport').addEventListener('click', (e) => {
+        if (e.target.id === 'stage-viewport' || e.target.id === 'house-stage') {
+          clearSpotlight();
+        }
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          clearSpotlight();
+        }
+      });
+
+      // Teacher Key Drawer
+      const drawer = document.getElementById('teacher-drawer');
+      const keyBtn = document.getElementById('btn-toggle-key');
+      const setDrawer = (open) => {
+        state.drawerOpen = open;
+        keyBtn.setAttribute('aria-expanded', String(open));
+        drawer.classList.toggle('translate-x-full', !open);
+      };
+      keyBtn.addEventListener('click', () => setDrawer(!state.drawerOpen));
+      document.getElementById('btn-close-key').addEventListener('click', () => setDrawer(false));
+
+      // Reveal All / Hide All
+      document.getElementById('btn-reveal-all').addEventListener('click', () => {
+        const allShown = state.prompts.length > 0 && state.prompts.every((q) => state.revealedIds.has(q.id));
+        if (allShown) {
+          state.revealedIds.clear();
+        } else {
+          state.prompts.forEach((q) => state.revealedIds.add(q.id));
+        }
+        renderTeacherDrawer();
+      });
+
+      // Responsive Resize
+      window.addEventListener('resize', fitHouseStage);
+
+      // Initial Boot
+      fitHouseStage();
+      loadHouseBackground();
+      generateScene();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
